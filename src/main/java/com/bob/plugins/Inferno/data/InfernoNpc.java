@@ -1,34 +1,51 @@
 package com.bob.plugins.Inferno.data;
 
+import dev.reverie.api.Unobfuscated;
 import net.runelite.api.gameval.AnimationID;
 import net.runelite.api.gameval.NpcID;
 
 /** Every NPC of the Inferno with the numbers the solver plans around. */
 public enum InfernoNpc {
+    @Unobfuscated
     NIBBLER("Nibbler", ids(NpcID.INFERNO_NIBBLER), 1, 10, 4, Style.MELEE, 4, 1, anims(AnimationID.JALNIB_ATTACK)),
+    @Unobfuscated
     BAT("Bat", ids(NpcID.INFERNO_CREATURE_HARPIE), 2, 25, 19, Style.RANGE, 3, 4, anims(AnimationID.JALMEJRAH_ATTACK)),
+    @Unobfuscated
     BLOB("Blob", ids(NpcID.INFERNO_CREATURE_SPLITTER), 3, 40, 29, null, 6, 15,
             anims(AnimationID.JALAK_ATTACK_MAGIC, AnimationID.JALAK_ATTACK_RANGED, AnimationID.JALAK_ATTACK_MELEE)),
+    @Unobfuscated
     BLOBLET_RANGE("Bloblet (range)", ids(NpcID.INFERNO_CREATURE_SPLITTER_RANGE), 1, 15, 18, Style.RANGE, 4, 15,
             anims(AnimationID.JALAK_ATTACK_RANGED, AnimationID.JALAK_ATTACK_MAGIC, AnimationID.JALAK_ATTACK_MELEE)),
+    @Unobfuscated
     BLOBLET_MAGE("Bloblet (mage)", ids(NpcID.INFERNO_CREATURE_SPLITTER_MAGE), 1, 15, 18, Style.MAGIC, 4, 15,
             anims(AnimationID.JALAK_ATTACK_MAGIC, AnimationID.JALAK_ATTACK_RANGED, AnimationID.JALAK_ATTACK_MELEE)),
+    @Unobfuscated
     BLOBLET_MELEE("Bloblet (melee)", ids(NpcID.INFERNO_CREATURE_SPLITTER_MELEE), 1, 15, 18, Style.MELEE, 4, 1,
             anims(AnimationID.JALAK_ATTACK_MELEE, AnimationID.JALAK_ATTACK_MAGIC, AnimationID.JALAK_ATTACK_RANGED)),
+    @Unobfuscated
     MELEER("Meleer", ids(NpcID.INFERNO_CREATURE_MELEE), 4, 75, 49, Style.MELEE, 4, 1, anims(AnimationID.JALIMKOT_ATTACK)),
+    @Unobfuscated
     RANGER("Ranger", ids(NpcID.INFERNO_CREATURE_RANGER, NpcID.INFERNO_RANGER_FINALWAVE), 3, 125, 46, Style.RANGE, 4, 15,
             anims(AnimationID.JALXIL_ATTACK_RANGED, AnimationID.JALXIL_ATTACK_MELEE)),
     // The cache calls the mager's animations JALAKXIL_* (it is the one with a RESURRECT animation).
+    @Unobfuscated
     MAGER("Mager", ids(NpcID.INFERNO_CREATURE_MAGER, NpcID.INFERNO_MAGER_FINALWAVE), 4, 220, 70, Style.MAGIC, 4, 15,
             anims(AnimationID.JALAKXIL_ATTACK_MAGIC, AnimationID.JALAKXIL_ATTACK_MELEE)),
+    @Unobfuscated
     JAD("Jad", ids(NpcID.INFERNO_JAD, NpcID.INFERNO_JAD_FINALWAVE), 5, 350, 113, null, 8, 50,
             anims(AnimationID.JALTOKJAD_ATTACK_MAGIC, AnimationID.JALTOKJAD_ATTACK_RANGED, AnimationID.JALTOKJAD_ATTACK_MELEE)),
+    @Unobfuscated
     JAD_HEALER("Jad healer", ids(NpcID.INFERNO_JAD_HEALER, NpcID.INFERNO_JAD_HEALER_FINALWAVE), 1, 90, 18, Style.MELEE, 4, 1,
             anims(2637)),
+    @Unobfuscated
     ZUK("TzKal-Zuk", ids(NpcID.INFERNO_TZKALZUK_PLACEHOLDER), 7, 1200, 251, null, 10, 50, anims(AnimationID.ZUK_ATTACK)),
+    @Unobfuscated
     SHIELD("Ancestral Glyph", ids(NpcID.INFERNO_MOVING_SAFESPOT), 5, 600, 0, null, 0, 0, anims()),
+    @Unobfuscated
     ZUK_HEALER("Zuk healer", ids(NpcID.INFERNO_ZUK_HEALER), 1, 75, 10, null, 3, 50, anims(2868)),
+    @Unobfuscated
     PILLAR("Pillar", ids(NpcID.INFERNO_INVISIBLE_3X3), 3, 255, 0, null, 0, 0, anims()),
+    @Unobfuscated
     PILLAR_DYING("Pillar (falling)", ids(NpcID.INFERNO_SAFESPOT_DYING), 3, 0, 0, null, 0, 0, anims());
 
     public final String label;

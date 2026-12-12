@@ -2,6 +2,7 @@ package com.bob.plugins.Inferno.solver;
 
 import com.bob.plugins.Inferno.data.InfernoNpc;
 import com.bob.plugins.Inferno.state.GameState;
+import dev.reverie.api.Unobfuscated;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -353,7 +354,16 @@ public final class Los {
         }
     }
 
-    public enum ProjStyle { MAGIC, RANGE, MELEE, BLOB }
+    public enum ProjStyle {
+        @Unobfuscated
+        MAGIC,
+        @Unobfuscated
+        RANGE,
+        @Unobfuscated
+        MELEE,
+        @Unobfuscated
+        BLOB
+    }
 
     /** A mob as the projection steps it. {@code mob} is null for bloblets that have not spawned yet. */
     public static final class ProjMob {

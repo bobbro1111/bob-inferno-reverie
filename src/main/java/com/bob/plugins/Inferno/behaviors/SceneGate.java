@@ -5,6 +5,7 @@ import com.bob.plugins.Inferno.data.InfernoNpc;
 import com.bob.plugins.Inferno.solver.SimMob;
 import com.bob.plugins.Inferno.solver.Tile;
 import com.bob.plugins.Inferno.state.GameState;
+import dev.reverie.api.Unobfuscated;
 
 /**
  * Holds actions back while the scene does not take them yet. Probably a better way to do this, but I'm not too familiar with rev api.
@@ -20,10 +21,13 @@ public final class SceneGate {
 
     public enum Hold {
         /** Send the plan. */
+        @Unobfuscated
         NONE,
         /** Send the walk click only: it is free, and the first one that moves us ends the wait. */
+        @Unobfuscated
         WALK_ONLY,
         /** Send nothing. */
+        @Unobfuscated
         ALL
     }
 

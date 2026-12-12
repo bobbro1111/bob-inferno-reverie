@@ -17,6 +17,7 @@ import com.bob.plugins.Inferno.platform.Coord;
 import com.bob.plugins.Inferno.platform.KeepAlive;
 import com.bob.plugins.Inferno.platform.Log;
 import com.bob.plugins.Inferno.platform.Rv;
+import dev.reverie.api.Unobfuscated;
 import dev.reverie.api.methods.magic.Magic;
 import net.runelite.api.gameval.ItemID;
 
@@ -33,7 +34,14 @@ import java.util.List;
 public class InfernoBehavior {
     private static final Log log = Log.get(InfernoBehavior.class);
 
-    public enum Outcome { NONE, COMPLETED, DIED }
+    public enum Outcome {
+        @Unobfuscated
+        NONE,
+        @Unobfuscated
+        COMPLETED,
+        @Unobfuscated
+        DIED
+    }
 
     private final InfernoConfig config;
     private final StateTracker tracker = new StateTracker();

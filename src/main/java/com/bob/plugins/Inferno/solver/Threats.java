@@ -3,6 +3,7 @@ package com.bob.plugins.Inferno.solver;
 import com.bob.plugins.Inferno.data.InfernoNpc;
 import com.bob.plugins.Inferno.data.Style;
 import com.bob.plugins.Inferno.state.GameState;
+import dev.reverie.api.Unobfuscated;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -16,7 +17,12 @@ import java.util.Set;
  */
 public final class Threats {
 
-    public enum Kind { ATTACK, SCAN }
+    public enum Kind {
+        @Unobfuscated
+        ATTACK,
+        @Unobfuscated
+        SCAN
+    }
 
     /**
      * A monster already sitting at "ready" with line of sight attacks on any given tick only 1-5% of the

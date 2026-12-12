@@ -2,6 +2,7 @@ package com.bob.plugins.Inferno.solver;
 
 import com.bob.plugins.Inferno.data.Potion;
 import com.bob.plugins.Inferno.data.Style;
+import dev.reverie.api.Unobfuscated;
 
 /**
  * Everything the solver wants done in the coming tick. It describes the end state (which set is worn,
@@ -10,11 +11,26 @@ import com.bob.plugins.Inferno.data.Style;
  */
 public final class TickPlan {
 
-    public enum Gear { RANGED, MAGE }
+    public enum Gear {
+        @Unobfuscated
+        RANGED,
+        @Unobfuscated
+        MAGE
+    }
 
-    public enum Spell { FREEZE, BLOOD }
+    public enum Spell {
+        @Unobfuscated
+        FREEZE,
+        @Unobfuscated
+        BLOOD
+    }
 
-    public enum Bolts { RUBY, DIAMOND }
+    public enum Bolts {
+        @Unobfuscated
+        RUBY,
+        @Unobfuscated
+        DIAMOND
+    }
 
     /** 2 = Rigour / Augury, 1 = Eagle Eye / Mystic Might, 0 = none. */
     public int offensiveTier;
