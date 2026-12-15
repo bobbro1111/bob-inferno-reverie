@@ -39,7 +39,7 @@ final class TraceLogger {
         Spells.Choice blood = tracker.spells().blood();
         log.info("[inferno-setup] build={} | gear: weapon={} offhand={} mage={} tank={} shield={} blowpipeCarried={} blowpipeUsable={} boltSwap={} (ruby={} diamond={}) reach={}"
                         + " | spells: ice={} blood={} | doses: {} | free slots={} empty vials={} special={}%"
-                        + " | config: bloodHeal={} blowpipeSpec={} (missing>={}) offTick={} brewAt={} alwaysOffensive={} leaveShield={} healerTiming={} pullMayCostShield={} restoreMagic={} magic={}/{} reserve: bastion={} stamina={} boostsForZuk={}",
+                        + " | config: bloodHeal={} blowpipeSpec={} (missing>={}) offTick={} brewAt={} alwaysOffensive={} leaveShield={} healerTiming={} pullMayCostShield={} restoreMagic={} magic={}/{} reserve: bastion={} stamina={} boostsForZuk={} leaveMager={} prayerMode={}",
                 InfernoHelper.BUILD, tracker.gear().rangedWeapon(), tracker.gear().rangedOffhand(), g.mage(), g.tank(), g.shield(),
                 Rv.has(GearSets.BLOWPIPES), g.blowpipe(), g.bolts(),
                 Rv.has(GearSets.RUBY_BOLTS),
@@ -49,7 +49,7 @@ final class TraceLogger {
                 config.bloodHeal(), config.blowpipeSpec(), config.blowpipeSpecMissingHp(), config.offTick(), config.brewAtHp(),
                 config.alwaysOffensive(), config.leaveShield(), config.zukHealerTiming(), config.zukPullMayCostShield(), config.restoreMagic(),
                 s.magic(), s.magicLevel(), config.bastionReserve(), config.staminaReserve(),
-                config.boostDosesForZuk());
+                config.boostDosesForZuk(), config.leaveMager(), config.prayerMode());
     }
 
     private static int shieldHp(GameState s) {

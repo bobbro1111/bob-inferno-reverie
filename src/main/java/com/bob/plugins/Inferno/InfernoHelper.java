@@ -9,7 +9,7 @@ import net.runelite.api.gameval.VarbitID;
 public final class InfernoHelper {
 
     /** Printed in the log when a run starts ("[inferno-setup] build=..."), so a log can be matched to its code. */
-    public static final String BUILD = "23-r4 (Zuk pull timing, healer push timing, Magic restores, scene gate)";
+    public static final String BUILD = "23-r5 (healer push sits a set out, pull of the set mob in reach, healer budget per weapon)";
 
     /** Map region of the Inferno arena (template space). */
     public static final int INFERNO_REGION = 9043;

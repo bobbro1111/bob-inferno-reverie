@@ -143,6 +143,9 @@ public class ZukSolver extends JadSolver {
             paidWaitTick.clear();
             healerWaitTicks = 0;
             healerWaitTick = -1;
+            healerSitOut = false;
+            healerSitOutSpawn = -1;
+            healerSetsSatOut = 0;
             pendingTag.clear();
             holdingAt = null;
             lastShieldX = null;
@@ -669,21 +672,36 @@ public class ZukSolver extends JadSolver {
         zukHeld = holdZukNow(z);
         if (!zukHeld && waitForHealerWindow(z)) {
             zukHeld = true;
-            zukNote = "Zuk: waiting for the shield before the healers";
+            zukNote = healerSitOut ? "Zuk: sitting the set out before the healers" : "Zuk: waiting for the shield before the healers";
         }
         return zukHeld;
     }
 
     /** All four healers tagged within this many ticks of spawning, or the push waits for a better shield position. */
     private static final int HEALER_TAG_BUDGET = 11;
-    /** Ticks the push may wait for the shield in total; the shield passes a good stretch every 31. */
+    /** A slower weapon set gets the best its own shots can do from any shield position, plus this. */
+    private static final int HEALER_TAG_SLACK = 1;
+    /** Ticks the push may wait for the shield while the set timer stands still; with it running, the timer ends the wait. */
     private static final int HEALER_WINDOW_MAX_WAIT = 150;
-    /** With less than this left on the set timer the push stops waiting for the shield. */
+    /** With less than this left on the set timer Zuk is not pushed below 240: the set is sat out first. */
     private static final int HEALER_WINDOW_MIN_SET_TIMER = 60;
+    /** Sets sat out for want of a window. After that the push goes the moment it may, so the fight cannot stall. */
+    private static final int HEALER_WINDOW_MAX_SETS = 2;
+    /**
+     * Below this the shield is low (one badly pulled set took 204 off it in a logged run, an ordinary
+     * one takes 50 to 75): a set sat out is a set it has to survive, so it sits out one at most.
+     */
+    private static final int HEALER_LOW_SHIELD = 200;
+    private static final int HEALER_WINDOW_MAX_SETS_LOW_SHIELD = 1;
     private static final int SPELL_SPEED = 5;
 
     private int healerWaitTicks;
     private int healerWaitTick = -1;
+    /** This tick's hold is a set being sat out, not a wait for the shield. */
+    private boolean healerSitOut;
+    /** The tick the set being sat out spawns on; -1 = none. */
+    private int healerSitOutSpawn = -1;
+    private int healerSetsSatOut;
 
     /**
      * The healers spawn the tick Zuk drops below 240, always on the same four tiles, and each one heals
@@ -694,6 +712,9 @@ public class ZukSolver extends JadSolver {
      *
      * So inside the band where one shot can cross 240, a shot at Zuk is only sent when the shield,
      * on the tick that shot lands, lets all four be tagged from behind it within the budget.
+     *
+     * A wait that runs into the next set does not end in a push: the set is sat out and the wait starts
+     * again once it is dead, for {@link #HEALER_WINDOW_MAX_SETS} sets at most (one with a low shield).
      */
     private boolean waitForHealerWindow(GameState.Zuk z) {
         if (!healerTiming || z.enraged() || !z.shieldKnown() || !z.shieldAlive() || !canTagBySpell()) {
@@ -703,15 +724,26 @@ public class ZukSolver extends JadSolver {
         if (hp < Arena.ZUK_HEALER_HP || hp > Arena.ZUK_HEALER_HP + MAX_HIT) {
             return false;
         }
-        if (!mobs(InfernoNpc.ZUK_HEALER).isEmpty() || healerWaitTicks >= HEALER_WINDOW_MAX_WAIT) {
-            return false;
-        }
-        if (!z.timerPaused() && z.setTimer() < HEALER_WINDOW_MIN_SET_TIMER) {
-            return false; // the next set is close: the healers are better met now than together with it
-        }
         SimMob zuk = z.zuk();
-        if (zuk == null) {
+        if (!mobs(InfernoNpc.ZUK_HEALER).isEmpty() || zuk == null) {
             return false;
+        }
+        healerSitOut = false;
+        if (healerSitOutSpawn >= 0 && s.tick() >= healerSitOutSpawn) {
+            // The set that was sat out has come and gone: a fresh wait for the shield.
+            healerSitOutSpawn = -1;
+            healerSetsSatOut++;
+            healerWaitTicks = 0;
+        }
+        if (healerSetsSatOut >= (shieldHp() < HEALER_LOW_SHIELD ? HEALER_WINDOW_MAX_SETS_LOW_SHIELD : HEALER_WINDOW_MAX_SETS)) {
+            return false; // sets this slow leave no window: push with all of the timer that is left
+        }
+        // Healers that come out just before a set are tagged while the set hits the shield, and a set
+        // pulled late puts both of its mobs on one tick.
+        if (!z.timerPaused() && z.setTimer() < HEALER_WINDOW_MIN_SET_TIMER) {
+            healerSitOut = true;
+            healerSitOutSpawn = s.tick() + z.setTimer();
+            return true;
         }
         Track track = new Track(z.shieldX(), z.shieldEast(), z.shieldFrozen());
         int lead = Math.max(0, s.attackDelay() - 1) + DART_LANDS_IN + (3 + gapFrom(s.player(), zuk)) / 6;
@@ -720,19 +752,39 @@ public class ZukSolver extends JadSolver {
         for (int x : Arena.ZUK_HEALER_X) {
             spawns.add(x);
         }
+        int budget = healerTagBudget(track, spawns);
         boolean good = true;
         for (int d = lead - 1; d <= lead + 1 && good; d++) {
             int at = Math.max(1, d);
-            good = healerPlan(track, at, shieldAfter(track, at).x() + SHIELD_WIDTH / 2, spawns, 1).last <= HEALER_TAG_BUDGET;
+            good = healerPlan(track, at, shieldAfter(track, at).x() + SHIELD_WIDTH / 2, spawns, 1).last <= budget;
         }
         if (good) {
             return false;
+        }
+        if (healerWaitTicks >= HEALER_WINDOW_MAX_WAIT && z.timerPaused()) {
+            return false; // no set to sit out and no window in two passes of the shield
         }
         if (healerWaitTick != s.tick()) {
             healerWaitTick = s.tick();
             healerWaitTicks++;
         }
         return true;
+    }
+
+    /** One pass of the shield up and down its track, pauses at both ends included. */
+    private static final int SHIELD_CYCLE = 62;
+
+    /**
+     * The tick the last healer has to be tagged by for a shield position to count as good. Two-tick darts
+     * make 11; without a blowpipe four shots five ticks apart cannot get there from anywhere, so the
+     * mark is the best these weapons manage over one pass of the shield.
+     */
+    private int healerTagBudget(Track track, List<Integer> spawns) {
+        int best = 99;
+        for (int d = 1; d <= SHIELD_CYCLE && best > HEALER_TAG_BUDGET - HEALER_TAG_SLACK; d++) {
+            best = Math.min(best, healerPlan(track, d, shieldAfter(track, d).x() + SHIELD_WIDTH / 2, spawns, 1).last);
+        }
+        return Math.max(HEALER_TAG_BUDGET, best + HEALER_TAG_SLACK);
     }
 
     /** A tagging order for untagged healers and when each shot goes out, counted from the start of the plan. */
@@ -1278,6 +1330,10 @@ public class ZukSolver extends JadSolver {
 
         List<SimMob> melee = meleeThreats();
         List<ZukJob> jobs = zukJobs(z);
+        ZukJob pull = pullInReach(jobs, here);
+        if (pull != null && back(here, d.west, d.pace) + d.spare <= d.moves - 1) {
+            return doFromHere(pull, firstReach(pull, here), d, outside);
+        }
         for (ZukJob job : jobs.subList(0, Math.min(10, jobs.size()))) {
             Integer reachHere = firstReach(job, here);
             if (reachHere != null && back(here, d.west, d.pace) + d.spare <= d.moves - 1) {
@@ -1296,6 +1352,28 @@ public class ZukSolver extends JadSolver {
             }
         }
         return outside && runBack(here, d.west, d.moves, d.spare);
+    }
+
+    /**
+     * The set mob to pull from where we stand when the one the order asks for first is out of reach and
+     * the weapon is ready: walking to the first while the other hits the shield costs more than the
+     * order is worth, most of all with a weapon that takes five ticks to come back. Null = keep the order.
+     */
+    private ZukJob pullInReach(List<ZukJob> jobs, Tile here) {
+        if (s.attackDelay() > 1 || jobs.isEmpty()) {
+            return null;
+        }
+        SimMob first = jobs.get(0).mob();
+        if (first == null || !untaggedSetMob(first) || firstReach(jobs.get(0), here) != null) {
+            return null;
+        }
+        for (ZukJob job : jobs) {
+            SimMob mob = job.mob();
+            if (mob != null && mob != first && untaggedSetMob(mob) && firstReach(job, here) != null) {
+                return job;
+            }
+        }
+        return null;
     }
 
     /** What Zuk's next attack that we can still act on leaves us: moves, pace, and where the shield will be. */
