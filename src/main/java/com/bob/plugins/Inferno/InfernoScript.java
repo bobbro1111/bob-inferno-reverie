@@ -185,6 +185,11 @@ public class InfernoScript extends AbstractScript implements GameTickListener, A
 
         enforceInputSettings(false);
         inferno.onTick(tick);
+        if (inferno.fatal() != null) {
+            TaskTracker.set(inferno.fatal());
+            log.info("Stopping: {}", TaskTracker.get());
+            return -1;
+        }
         if (InfernoHelper.inInferno()) {
             return 1;
         }

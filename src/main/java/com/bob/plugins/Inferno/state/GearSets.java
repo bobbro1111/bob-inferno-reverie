@@ -7,6 +7,7 @@ import com.bob.plugins.Inferno.solver.TickPlan;
 import dev.reverie.api.methods.container.impl.Inventory;
 import dev.reverie.api.methods.container.impl.equipment.Equipment;
 import dev.reverie.api.methods.container.impl.equipment.EquipmentSlot;
+import dev.reverie.api.wrappers.items.Item;
 import net.runelite.api.gameval.ItemID;
 
 import java.util.ArrayList;
@@ -147,11 +148,64 @@ public final class GearSets {
         boolean highDps = weapon == ItemID.TWISTED_BOW || isBowfa(weapon);
         boolean blowpipe = !isBlowpipe(weapon) && has(BLOWPIPES) && twoHanderFits();
         boolean shield = ranged != null && ranged.item(EquipmentSlot.SHIELD) != null;
-        boolean crossbow = weapon == ItemID.XBOWS_CROSSBOW_RUNITE || weapon == ItemID.XBOWS_CROSSBOW_DRAGON
-                || weapon == ItemID.ACB || weapon == ItemID.ZARYTE_XBOW;
-        boolean bolts = crossbow && has(RUBY_BOLTS) && has(DIAMOND_BOLTS);
+        boolean bolts = isCrossbow(weapon) && has(RUBY_BOLTS) && has(DIAMOND_BOLTS);
         return new GameState.Gear(reachOf(weapon, fallbackReach), blowpipe, mage != null && !mage.empty(),
                 tank != null && !tank.empty(), shield, bolts, highDps, isBowfa(weapon) ? BOWFA_SPEED : RAPID_SPEED);
+    }
+
+    private static boolean isCrossbow(int weapon) {
+        return weapon == ItemID.XBOWS_CROSSBOW_RUNITE || weapon == ItemID.XBOWS_CROSSBOW_DRAGON
+                || weapon == ItemID.ACB || weapon == ItemID.ZARYTE_XBOW;
+    }
+
+    /** The crossbow's quiver is empty: it cannot fire, whatever is ordered. */
+    private boolean quiverEmpty() {
+        return isCrossbow(mainWeapon()) && Equipment.getItemInSlot(EquipmentSlot.ARROWS) == null;
+    }
+
+    /** The bolts to put into an empty quiver, or null when none of either kind are carried. */
+    private static int[] boltsLeft() {
+        return Inventory.contains(RUBY_BOLTS) ? RUBY_BOLTS : Inventory.contains(DIAMOND_BOLTS) ? DIAMOND_BOLTS : null;
+    }
+
+    /** The crossbow has nothing to fire and nothing carried to load it with. */
+    public boolean outOfAmmunition() {
+        return quiverEmpty() && boltsLeft() == null;
+    }
+
+    /** Ruby bolts carried, quiver included. */
+    public static int rubyBolts() {
+        return amountOf(RUBY_BOLTS);
+    }
+
+    /** Diamond bolts carried, quiver included. */
+    public static int diamondBolts() {
+        return amountOf(DIAMOND_BOLTS);
+    }
+
+    /** What the quiver holds, as "id x amount", or "empty". */
+    public static String quiver() {
+        Item ammo = Equipment.getItemInSlot(EquipmentSlot.ARROWS);
+        return ammo == null ? "empty" : ammo.getId() + " x " + ammo.getAmount();
+    }
+
+    private static int amountOf(int[] ids) {
+        int total = 0;
+        for (int id : ids) {
+            Item carried = Inventory.get(id);
+            if (carried != null) {
+                total += carried.getAmount();
+            }
+        }
+        Item ammo = Equipment.getItemInSlot(EquipmentSlot.ARROWS);
+        if (ammo != null) {
+            for (int id : ids) {
+                if (ammo.getId() == id) {
+                    total += ammo.getAmount();
+                }
+            }
+        }
+        return total;
     }
 
     private static GearItem single(EquipmentSlot slot, int... ids) {
@@ -197,6 +251,11 @@ public final class GearSets {
         }
         if (plan.bolts != null && !plan.blowpipe) {
             want.put(EquipmentSlot.ARROWS, single(EquipmentSlot.ARROWS, plan.bolts == TickPlan.Bolts.RUBY ? RUBY_BOLTS : DIAMOND_BOLTS));
+        }
+        // The stack in the quiver has run out. With one kind gone the bolt swap is off and the loadout
+        // may name the kind that is gone, so whichever bolts are left go in: an empty crossbow never fires.
+        if (plan.gear == TickPlan.Gear.RANGED && quiverEmpty() && boltsLeft() != null) {
+            want.put(EquipmentSlot.ARROWS, single(EquipmentSlot.ARROWS, boltsLeft()));
         }
         List<GearItem> out = new ArrayList<>();
         for (EquipmentSlot slot : ORDER) {

@@ -12,6 +12,7 @@ import com.bob.plugins.Inferno.solver.SimMob;
 import com.bob.plugins.Inferno.solver.TickPlan;
 import com.bob.plugins.Inferno.solver.Tile;
 import com.bob.plugins.Inferno.state.GameState;
+import com.bob.plugins.Inferno.state.GearSets;
 import com.bob.plugins.Inferno.state.StateTracker;
 import com.bob.plugins.Inferno.platform.Coord;
 import com.bob.plugins.Inferno.platform.KeepAlive;
@@ -70,6 +71,19 @@ public class InfernoBehavior {
     /** Consecutive ticks an attack was ordered, ready and in reach from a tile we did not leave, and did not fire. */
     private int stalledAttackTicks;
     private Tile lastTile;
+    /** Real clicks asked for in a row for a stalled attack without the weapon firing once in between. */
+    private int stallsInARow;
+    /** After this many the click is not what is missing: the quiver is checked and the stall is reported. */
+    private static final int STALLS_BEFORE_CHECK = 3;
+    /** A stall that goes on is reported again every this many requests (about five minutes). */
+    private static final int STALL_REPORT_EVERY = 30;
+    /** Why the run cannot go on; null while it can. The script stops on it. */
+    private volatile String fatal;
+
+    /** The run cannot go on (out of ammunition): the reason, or null. */
+    public String fatal() {
+        return fatal;
+    }
 
     /** The game logged us out and back in (idle logout, connection loss): real input is needed before attacks work again. */
     public void onRelogin() {
@@ -98,6 +112,8 @@ public class InfernoBehavior {
         lastState = null;
         inside = false;
         outcome = Outcome.NONE;
+        stallsInARow = 0;
+        fatal = null;
     }
 
     public Outcome outcome() {
@@ -218,13 +234,40 @@ public class InfernoBehavior {
             boolean stalled = !config.prayerOnly() && lastHold == SceneGate.Hold.NONE && attackStalled(plan, s);
             stalledAttackTicks = stalled ? stalledAttackTicks + 1 : 0;
             lastTile = s.player();
+            if (s.attackDelay() > 0) {
+                stallsInARow = 0; // the weapon fired
+            }
             if (stalledAttackTicks >= STARVED_ATTACK_TICKS) {
                 keepAlive.request("attack in reach not firing for " + stalledAttackTicks + " ticks");
                 stalledAttackTicks = 0;
+                stallsInARow++;
+                reportStall(plan, s);
             }
             keepAlive.afterTick(tick, dispatcher.lastDispatchMillis());
         } catch (RuntimeException e) {
             log.error("Inferno tick failed", e);
+        }
+    }
+
+    /**
+     * Real clicks have not brought the attack back, so input is not what is missing. An empty quiver
+     * with no bolts left to load ends the run: nothing can fire, and praying on until the six-hour
+     * logout helps nobody. Anything else is reported with what the weapon and quiver hold and goes on.
+     */
+    private void reportStall(TickPlan plan, GameState s) {
+        if (stallsInARow < STALLS_BEFORE_CHECK) {
+            return;
+        }
+        if (!plan.blowpipe && tracker.gear().outOfAmmunition()) {
+            fatal = "Out of ammunition on wave " + tracker.wave();
+            log.error("[inferno-stall] t={} wave {}: the quiver is empty and no ruby or diamond bolts are left; stopping", s.tick(), tracker.wave());
+            return;
+        }
+        if (stallsInARow == STALLS_BEFORE_CHECK || stallsInARow % STALL_REPORT_EVERY == 0) {
+            log.warn("[inferno-stall] t={} wave {}: {} real clicks in a row and the attack on {} still has not fired"
+                            + " | weapon={} quiver={} ruby={} diamond={} blowpipePlanned={} gap={} reach={}",
+                    s.tick(), tracker.wave(), stallsInARow, plan.target.type, tracker.gear().rangedWeapon(), GearSets.quiver(),
+                    GearSets.rubyBolts(), GearSets.diamondBolts(), plan.blowpipe, Los.gap(s.player(), plan.target), s.gear().rangedReach());
         }
     }
 
