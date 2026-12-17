@@ -52,12 +52,14 @@ public final class Spells {
 
     private Choice ice;
     private Choice blood;
+    private boolean ancient;
 
     /** Re-evaluate once per tick. */
     public void refresh() {
         ice = null;
         blood = null;
-        if (Magic.getSpellbook() != Spellbook.ANCIENT) {
+        ancient = Magic.getSpellbook() == Spellbook.ANCIENT;
+        if (!ancient) {
             return;
         }
         ice = first(ICE);
@@ -71,6 +73,11 @@ public final class Spells {
             }
         }
         return null;
+    }
+
+    /** On the Ancient spellbook, as of the last refresh. */
+    public boolean ancient() {
+        return ancient;
     }
 
     public Choice ice() {

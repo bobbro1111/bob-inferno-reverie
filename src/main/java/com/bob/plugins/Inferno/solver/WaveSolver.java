@@ -827,7 +827,10 @@ public class WaveSolver {
         // Loose nibblers are the ones eating a pillar (or about to); frozen ones can wait.
         List<SimMob> looseNibblers = nibblers.stream().filter(n -> n.frozen <= 1).collect(Collectors.toUnmodifiableList());
         List<SimMob> wanted = looseNibblers.isEmpty() ? nibblers : looseNibblers;
-        boolean nibblerTarget = wanted.stream().anyMatch(n -> los.playerSeesMob(tile, n, nibblerDestination(n), SPELL_RANGE));
+        // Without a freeze to cast, a nibbler is only a target where the weapon reaches it: counting the
+        // spell's ten tiles there parks us where nothing can be shot.
+        int nibblerReach = canFreezeNibblers() ? SPELL_RANGE : range;
+        boolean nibblerTarget = wanted.stream().anyMatch(n -> los.playerSeesMob(tile, n, nibblerDestination(n), nibblerReach));
         if (!nibblers.isEmpty() && !nibblerTarget) {
             cost += 400;
             // Long waves give thawed nibblers time to finish a pillar.

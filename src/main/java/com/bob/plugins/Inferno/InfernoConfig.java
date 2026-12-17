@@ -1,7 +1,9 @@
 package com.bob.plugins.Inferno;
 
+import com.bob.plugins.Inferno.data.BoltChoice;
 import com.bob.plugins.Inferno.data.ExtraItem;
 import com.bob.plugins.Inferno.data.InfernoMode;
+import com.bob.plugins.Inferno.data.InventoryPreset;
 import com.bob.plugins.Inferno.data.PrayerMode;
 
 import java.io.IOException;
@@ -11,7 +13,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Properties;
 
 /**
@@ -27,7 +31,7 @@ public class InfernoConfig {
         public final String key;
         public final String label;
         public final String tooltip;
-        /** "bool", "int", "text", "loadout", "mode" or "prayerMode". */
+        /** "bool", "int", "text", "loadout", "mode", "prayerMode", "preset" or "bolts". */
         public final String kind;
 
         Option(String section, String key, String label, String tooltip, String kind) {
@@ -55,11 +59,18 @@ public class InfernoConfig {
             new Option("Supplies", "rangingPotions", "Ranging potions", "Ranging potion(4) to withdraw, for accounts without bastion potions. Drunk like bastion doses; bastion goes first when both are carried.", "int"),
             new Option("Supplies", "staminas", "Stamina potions", "Stamina potion(4) to withdraw.", "int"),
             new Option("Supplies", "extendedStaminas", "Extended stamina potions", "Extended stamina potion(4) to withdraw (40 run energy a dose). Counted together with stamina potions for the reserve.", "int"),
-            new Option("Supplies", "extraItems", "Extra items", "Other inventory items as id:amount, comma separated: rune pouch or runes, blowpipe (12926), the second bolt type. Stackable items (bolts, runes) are detected and take one slot; add :s to force it. Example: 12791:1,12926:1,9243:300", "text"),
             new Option("Supplies", "brewAtHp", "Brew at hitpoints", "Drink a brew at or below this many hitpoints. 0 = automatic (55, or 72 below 70 Defence).", "int"),
             new Option("Supplies", "bastionReserve", "Bastion doses kept for waves 68-69", "Bastion / ranging doses not touched before wave 68 (half of them are kept through wave 68 for Zuk). Default 4.", "int"),
             new Option("Supplies", "boostDosesForZuk", "Ranged boost doses saved for Zuk", "Bastion / ranging doses not drunk before wave 69. Default 4 (one full potion). The larger of this and the reserve above applies.", "int"),
             new Option("Supplies", "staminaReserve", "Stamina doses kept for waves 68-69", "Stamina doses not touched before wave 68 (one may go on wave 68, the rest are for Zuk). Default 4.", "int"),
+            new Option("Inventory", "inventoryPreset", "Inventory preset", "Safe (optimal) switches on Charged blowpipe, Rune pouch, Blood runes (500), Blood spell healing and Rigour / Augury every tick. None switches the three inventory items off again and leaves the solver options as they are. The switches themselves are what is used and saved: change any of them afterwards.", "preset"),
+            new Option("Inventory", "blowpipe", "Charged blowpipe (highly recommended)", "Withdraw a charged Toxic blowpipe (12926). Takes one slot; with a shield worn it also needs one free slot before it can be equipped. Not added when the ranged loadout already wears a blowpipe.", "bool"),
+            new Option("Inventory", "runePouch", "Rune pouch", "Withdraw a Rune pouch (12791). It is only withdrawn: fill it yourself beforehand with the runes for your ice spell. Takes one slot.", "bool"),
+            new Option("Inventory", "extraBolts", "Additional bolts", "A second bolt type for the inventory, next to the one in the ranged loadout's ammo slot. With ruby and diamond bolts both carried the plugin swaps between them. Takes one slot.", "bolts"),
+            new Option("Inventory", "extraBoltAmount", "Additional bolts: amount", "How many of the additional bolts to withdraw.", "int"),
+            new Option("Inventory", "bloodRunes", "Blood runes for blood spells (highly recommended)", "Withdraw a stack of Blood runes for blood spell healing. Takes one slot. Not needed when your rune pouch already holds them.", "bool"),
+            new Option("Inventory", "bloodRuneAmount", "Blood runes: amount", "How many Blood runes to withdraw.", "int"),
+            new Option("Inventory", "extraItems", "Extra items (advanced)", "Other inventory items as id:amount, comma separated, for anything the options above do not cover: 27281:1 (divine rune pouch), 560:3000 (death runes). Stackable items (bolts, runes) are detected and take one slot; add :s to force it. An item listed here overrides the same item from the options above.", "text"),
             new Option("Solver", "bloodHeal", "Blood spell healing", "Cast a blood spell instead of shooting when the monsters left cannot hurt you, and on bunched Jad healers.", "bool"),
             new Option("Solver", "alwaysOffensive", "Rigour / Augury every tick", "1-tick flicking only: keep Rigour (Augury in the mage set) flicked on every tick a monster is alive, for the +25% Defence, instead of only on your own attack ticks. Two more actions per tick.", "bool"),
             new Option("Solver", "blowpipeSpec", "Blowpipe special to heal", "With 50% special energy and hitpoints missing, switch to the blowpipe and use its special attack (heals half the damage dealt) on any monster within 5 tiles that has 15+ hitpoints left (not nibblers). On the Jad and Zuk waves only on a target the blowpipe was being used on anyway. Needs a free inventory slot when a shield is worn.", "bool"),
@@ -75,6 +86,16 @@ public class InfernoConfig {
             new Option("Debug", "tickTrace", "Log tick trace", "Write one [inferno-tick] line per game tick to the client log: position, hitpoints, the plan, the overhead and every monster's tracked state. Needed to diagnose a run afterwards.", "bool"),
             new Option("Debug", "debugIds", "Log unknown ids", "Log every NPC, projectile, spot animation and animation id seen in the Inferno that the plugin has no entry for (search the log for [inferno-id]).", "bool"),
     };
+
+    /** The option with this key. */
+    static Option option(String key) {
+        for (Option o : OPTIONS) {
+            if (o.key.equals(key)) {
+                return o;
+            }
+        }
+        throw new IllegalArgumentException(key);
+    }
 
     private InfernoMode mode = InfernoMode.FULL_AUTO;
     private PrayerMode prayerMode = PrayerMode.ONE_TICK;
@@ -92,6 +113,13 @@ public class InfernoConfig {
     private int staminas = 2;
     private int extendedStaminas = 0;
     private String extraItems = "";
+    private InventoryPreset inventoryPreset = InventoryPreset.NONE;
+    private boolean blowpipe = false;
+    private boolean runePouch = false;
+    private BoltChoice extraBolts = BoltChoice.NONE;
+    private int extraBoltAmount = 500;
+    private boolean bloodRunes = false;
+    private int bloodRuneAmount = 500;
     private int brewAtHp = 0;
     private int bastionReserve = 4;
     private int boostDosesForZuk = 4;
@@ -150,6 +178,20 @@ public class InfernoConfig {
                 return String.valueOf(extendedStaminas);
             case "extraItems":
                 return extraItems;
+            case "inventoryPreset":
+                return inventoryPreset.name();
+            case "blowpipe":
+                return String.valueOf(blowpipe);
+            case "runePouch":
+                return String.valueOf(runePouch);
+            case "extraBolts":
+                return extraBolts.name();
+            case "extraBoltAmount":
+                return String.valueOf(extraBoltAmount);
+            case "bloodRunes":
+                return String.valueOf(bloodRunes);
+            case "bloodRuneAmount":
+                return String.valueOf(bloodRuneAmount);
             case "brewAtHp":
                 return String.valueOf(brewAtHp);
             case "bastionReserve":
@@ -261,6 +303,35 @@ public class InfernoConfig {
             case "extraItems":
                 extraItems = value.trim();
                 break;
+            case "inventoryPreset":
+                try {
+                    inventoryPreset = InventoryPreset.valueOf(value.trim());
+                } catch (IllegalArgumentException ignored) {
+                    // keep the current preset
+                }
+                break;
+            case "blowpipe":
+                blowpipe = Boolean.parseBoolean(value.trim());
+                break;
+            case "runePouch":
+                runePouch = Boolean.parseBoolean(value.trim());
+                break;
+            case "extraBolts":
+                try {
+                    extraBolts = BoltChoice.valueOf(value.trim());
+                } catch (IllegalArgumentException ignored) {
+                    // keep the current choice
+                }
+                break;
+            case "extraBoltAmount":
+                extraBoltAmount = number(value, extraBoltAmount);
+                break;
+            case "bloodRunes":
+                bloodRunes = Boolean.parseBoolean(value.trim());
+                break;
+            case "bloodRuneAmount":
+                bloodRuneAmount = number(value, bloodRuneAmount);
+                break;
             case "brewAtHp":
                 brewAtHp = number(value, brewAtHp);
                 break;
@@ -332,6 +403,30 @@ public class InfernoConfig {
         for (Option o : OPTIONS) {
             set(o.key, p.getProperty(o.key));
         }
+        if (inventoryPreset == InventoryPreset.SAFE && p.getProperty("blowpipe") == null) {
+            // Saved by build 23-r7, where the preset itself stood for its items.
+            for (Map.Entry<String, String> e : presetValues(InventoryPreset.SAFE).entrySet()) {
+                set(e.getKey(), e.getValue());
+            }
+        }
+    }
+
+    /**
+     * The settings a preset sets, as key and value text. Choosing a preset in the settings window writes
+     * these into the controls shown there; from then on the controls are what is used and saved.
+     */
+    public static Map<String, String> presetValues(InventoryPreset preset) {
+        Map<String, String> values = new LinkedHashMap<>();
+        boolean safe = preset == InventoryPreset.SAFE;
+        values.put("blowpipe", String.valueOf(safe));
+        values.put("runePouch", String.valueOf(safe));
+        values.put("bloodRunes", String.valueOf(safe));
+        if (safe) {
+            values.put("bloodRuneAmount", "500");
+            values.put("bloodHeal", "true");
+            values.put("alwaysOffensive", "true");
+        }
+        return values;
     }
 
     public void save() throws IOException {
@@ -454,6 +549,43 @@ public class InfernoConfig {
             }
         }
         return out;
+    }
+
+    public InventoryPreset inventoryPreset() {
+        return inventoryPreset;
+    }
+
+    public boolean blowpipe() {
+        return blowpipe;
+    }
+
+    public boolean runePouch() {
+        return runePouch;
+    }
+
+    public BoltChoice extraBolts() {
+        return extraBolts;
+    }
+
+    public int extraBoltAmount() {
+        return Math.max(0, extraBoltAmount);
+    }
+
+    public boolean bloodRunes() {
+        return bloodRunes;
+    }
+
+    public int bloodRuneAmount() {
+        return Math.max(0, bloodRuneAmount);
+    }
+
+    /** A copy with the same values, for trying edits out without touching this one. */
+    public InfernoConfig copy() {
+        InfernoConfig c = new InfernoConfig();
+        for (Option o : OPTIONS) {
+            c.set(o.key, get(o.key));
+        }
+        return c;
     }
 
     /** Null = let the solver decide from the build. */

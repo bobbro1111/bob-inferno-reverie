@@ -9,7 +9,7 @@ import net.runelite.api.gameval.VarbitID;
 public final class InfernoHelper {
 
     /** Printed in the log when a run starts ("[inferno-setup] build=..."), so a log can be matched to its code. */
-    public static final String BUILD = "23-r6 (r5 Zuk fixes; empty quiver reloads from the other bolts, stalled attack reported, bolt counts logged)";
+    public static final String BUILD = "23-r9 (nibblers are shot in weapon reach when no freeze can be cast; spell setup warning on the panel)";
 
     /** Map region of the Inferno arena (template space). */
     public static final int INFERNO_REGION = 9043;

@@ -2,9 +2,8 @@ package com.bob.plugins.Inferno.behaviors;
 
 import com.bob.plugins.Inferno.InfernoConfig;
 import com.bob.plugins.Inferno.InfernoHelper;
+import com.bob.plugins.Inferno.InventoryPlan;
 import com.bob.plugins.Inferno.TaskTracker;
-import com.bob.plugins.Inferno.data.ExtraItem;
-import com.bob.plugins.Inferno.data.Potion;
 import com.bob.plugins.Inferno.platform.Coord;
 import com.bob.plugins.Inferno.platform.GearItem;
 import com.bob.plugins.Inferno.platform.Loadout;
@@ -17,13 +16,10 @@ import dev.reverie.api.methods.interactive.GameObjects;
 import dev.reverie.api.methods.walking.impl.Walking;
 import dev.reverie.api.wrappers.interactive.GameObject;
 import dev.reverie.api.wrappers.items.Item;
-import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.ObjectID;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 /**
  * Outside the Inferno: wear the ranged loadout (most pieces) and fill the inventory with the mage and tank pieces,
@@ -96,56 +92,13 @@ public class BankingBehavior {
         return config.sacrificeCape() && !InfernoHelper.unlocked();
     }
 
-    /** Stackability from the item definition, so it is known away from the bank too. */
-    static boolean isStackable(int id) {
-        try {
-            return new Item(id, 1).isStackable();
-        } catch (RuntimeException e) {
-            log.warn("Could not look up whether item {} stacks; add :s to its entry if it does", id);
-            return false;
-        }
-    }
-
-    /** Mage and tank pieces that differ from what the ranged set wears, potions, extras. */
-    private List<Want> inventory(Loadout ranged) {
+    /** The inventory the settings call for: see {@link InventoryPlan}. */
+    private List<Want> inventory() {
         List<Want> inv = new ArrayList<>();
-        Set<Integer> added = new HashSet<>();
-        for (String text : new String[] {config.mageLoadout(), config.tankLoadout()}) {
-            Loadout set = loadout(text);
-            if (set == null) {
-                continue;
-            }
-            for (GearItem item : set) {
-                int id = item.ids()[0];
-                boolean sameAsRanged = ranged.idIn(item.slot()) == id;
-                if (!sameAsRanged && added.add(id)) {
-                    inv.add(new Want(item.ids(), item.amount(), item.amount() != 1 || isStackable(id)));
-                }
-            }
-        }
-        potion(inv, Potion.BREW, config.brews());
-        potion(inv, Potion.RESTORE, config.restores());
-        potion(inv, Potion.BASTION, config.bastions());
-        potion(inv, Potion.RANGING, config.rangingPotions());
-        potion(inv, Potion.STAMINA, config.staminas());
-        potion(inv, Potion.EXTENDED_STAMINA, config.extendedStaminas());
-        for (ExtraItem extra : config.extraItems()) {
-            if (added.add(extra.id())) {
-                // A stack (bolts, runes) takes one slot whatever the amount.
-                boolean stackable = extra.forcedStackable() || isStackable(extra.id());
-                inv.add(new Want(new int[] {extra.id()}, extra.amount(), stackable));
-            }
-        }
-        if (needsFireCape()) {
-            inv.add(new Want(new int[] {ItemID.TZHAAR_CAPE_FIRE}, 1, false));
+        for (InventoryPlan.Entry e : InventoryPlan.of(config, needsFireCape())) {
+            inv.add(new Want(e.ids, e.amount, e.stackable));
         }
         return inv;
-    }
-
-    private static void potion(List<Want> inv, Potion potion, int amount) {
-        if (amount > 0) {
-            inv.add(new Want(new int[] {potion.fullId()}, amount, false));
-        }
     }
 
     private static int slots(List<Want> inv) {
@@ -161,8 +114,8 @@ public class BankingBehavior {
         if (ranged == null || !ranged.isWorn()) {
             return false;
         }
-        List<Want> inv = inventory(ranged);
-        if (slots(inv) > 28) {
+        List<Want> inv = inventory();
+        if (slots(inv) > InventoryPlan.SLOTS) {
             return false; // does not fit in 28 slots: bank() reports it
         }
         for (Want w : inv) {
@@ -202,9 +155,9 @@ public class BankingBehavior {
             TaskTracker.set("Set a ranged loadout in the settings");
             return 1200;
         }
-        List<Want> inv = inventory(ranged);
-        if (slots(inv) > 28) {
-            log.warn("The configured inventory needs {} slots. Reduce potions or extra items, or mark stacks with :s", slots(inv));
+        List<Want> inv = inventory();
+        if (slots(inv) > InventoryPlan.SLOTS) {
+            log.warn("The configured inventory needs {} slots of {}. Reduce potions or extra items, or mark stacks with :s", slots(inv), InventoryPlan.SLOTS);
             TaskTracker.set("Inventory setup needs more than 28 slots");
             return STOP;
         }

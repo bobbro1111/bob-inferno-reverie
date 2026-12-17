@@ -167,6 +167,25 @@ public final class Rv {
         }
     }
 
+    /** Whether the player's own mouse reaches the game while a script runs; null when this client build cannot say. */
+    public static Boolean handMouse() {
+        try {
+            return (Boolean) Class.forName("dev.reverie.api.input.Mouse").getMethod("isHandMouseEnabled").invoke(null);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            return null;
+        }
+    }
+
+    /** Lets the player's own mouse through to the game, or blocks it again. False when this client build has no such switch. */
+    public static boolean setHandMouse(boolean enabled) {
+        try {
+            Class.forName("dev.reverie.api.input.Mouse").getMethod("enabledHandMouse", boolean.class).invoke(null, enabled);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            return false;
+        }
+    }
+
     public static void setMouseMoveWhenManipulating(boolean move) {
         try {
             Client.class.getMethod("setMouseMoveWhenManipulating", boolean.class).invoke(null, move);

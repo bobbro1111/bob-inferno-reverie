@@ -11,6 +11,7 @@ import java.awt.Graphics2D;
 import java.awt.Polygon;
 import dev.reverie.api.methods.map.Tile;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +26,7 @@ public final class InfernoOverlay {
     private static final Color ACCENT = new Color(0xff5a1f);
     private static final Color BACKGROUND = new Color(0x2b, 0x14, 0x08, 0xf0);
     private static final Color BORDER = new Color(0x6b2a12);
+    private static final Color WARNING = new Color(0xff6060);
     /** Goal tile of the solver: green. */
     private static final Color GOAL_FILL = new Color(0x40, 0xd0, 0x60, 0x55);
     private static final Color GOAL_LINE = new Color(0x40, 0xd0, 0x60, 0xdd);
@@ -96,7 +98,9 @@ public final class InfernoOverlay {
                 {"Actions / tick", inferno.actions()},
                 {"Runtime", runtime.get()},
         };
-        int height = 24 + rows.length * LINE + 6;
+        g.setFont(BODY);
+        List<String> warning = wrap(inferno.warning(), g.getFontMetrics(), WIDTH - 16);
+        int height = 24 + (rows.length + warning.size()) * LINE + 6;
         g.setColor(BACKGROUND);
         g.fillRect(X, Y, WIDTH, height);
         g.setColor(BORDER);
@@ -119,5 +123,30 @@ public final class InfernoOverlay {
             g.drawString(value, X + 104, y);
             y += LINE;
         }
+        g.setColor(WARNING);
+        for (String line : warning) {
+            g.drawString(line, X + 8, y);
+            y += LINE;
+        }
+    }
+
+    /** {@code text} as "Warning: ..." broken into lines no wider than {@code width}; nothing for null. */
+    private static List<String> wrap(String text, FontMetrics fm, int width) {
+        List<String> lines = new ArrayList<>();
+        if (text == null) {
+            return lines;
+        }
+        String line = "";
+        for (String word : ("Warning: " + text).split(" ")) {
+            String longer = line.isEmpty() ? word : line + " " + word;
+            if (!line.isEmpty() && fm.stringWidth(longer) > width) {
+                lines.add(line);
+                line = word;
+            } else {
+                line = longer;
+            }
+        }
+        lines.add(line);
+        return lines;
     }
 }

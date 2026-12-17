@@ -2,6 +2,7 @@ package com.bob.plugins.Inferno.behaviors;
 
 import com.bob.plugins.Inferno.InfernoConfig;
 import com.bob.plugins.Inferno.InfernoHelper;
+import com.bob.plugins.Inferno.InventoryPlan;
 import com.bob.plugins.Inferno.TaskTracker;
 import com.bob.plugins.Inferno.data.Arena;
 import com.bob.plugins.Inferno.data.InfernoNpc;
@@ -114,6 +115,7 @@ public class InfernoBehavior {
         outcome = Outcome.NONE;
         stallsInARow = 0;
         fatal = null;
+        warning = null;
     }
 
     public Outcome outcome() {
@@ -177,6 +179,7 @@ public class InfernoBehavior {
                 setupLogged = true;
                 traceLog.setup(s);
             }
+            checkSpells(s);
             solver.bloodHeal = config.bloodHeal();
             solver.specHeal = config.blowpipeSpec();
             solver.supplies.bastionReserve = config.bastionReserve();
@@ -295,6 +298,36 @@ public class InfernoBehavior {
             }
         }
         return -1;
+    }
+
+    /** What is wrong with the spell setup, for the status panel; null when nothing is. */
+    private volatile String warning;
+
+    public String warning() {
+        return warning;
+    }
+
+    /**
+     * Freezing and blood healing need a mage loadout and a spell the client reports as castable. Without
+     * them the run still goes on with the weapon alone, which is rarely what was meant, so it is said
+     * on the status panel (the settings window is closed by now) and once in the log each time it changes.
+     */
+    private void checkSpells(GameState s) {
+        boolean ancient = tracker.spells().ancient();
+        String now = null;
+        if (!s.gear().mage()) {
+            if (ancient || InventoryPlan.runePouchCarried()) {
+                now = "No mage loadout set: ice and blood spells will not be cast.";
+            }
+        } else if (!ancient) {
+            now = "Mage loadout set, but not on the Ancient spellbook: no spells will be cast.";
+        } else if (tracker.spells().ice() == null) {
+            now = "No ice spell can be cast: check runes and Magic level (Ice burst and rush need chaos runes).";
+        }
+        if (now != null && !now.equals(warning)) {
+            log.warn("[inferno-setup] WARNING t={} wave {}: {}", s.tick(), tracker.wave(), now);
+        }
+        warning = now;
     }
 
     public String wave() {

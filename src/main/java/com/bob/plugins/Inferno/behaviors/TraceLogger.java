@@ -39,7 +39,7 @@ final class TraceLogger {
         Spells.Choice blood = tracker.spells().blood();
         log.info("[inferno-setup] build={} | gear: weapon={} offhand={} mage={} tank={} shield={} blowpipeCarried={} blowpipeUsable={} boltSwap={} (ruby={} diamond={}) reach={}"
                         + " | spells: ice={} blood={} | doses: {} | free slots={} empty vials={} special={}%"
-                        + " | config: bloodHeal={} blowpipeSpec={} (missing>={}) offTick={} brewAt={} alwaysOffensive={} leaveShield={} healerTiming={} pullMayCostShield={} restoreMagic={} magic={}/{} reserve: bastion={} stamina={} boostsForZuk={} leaveMager={} prayerMode={} | bolts: ruby={} diamond={} quiver={}",
+                        + " | config: bloodHeal={} blowpipeSpec={} (missing>={}) offTick={} brewAt={} alwaysOffensive={} leaveShield={} healerTiming={} pullMayCostShield={} restoreMagic={} magic={}/{} reserve: bastion={} stamina={} boostsForZuk={} leaveMager={} prayerMode={} | bolts: ruby={} diamond={} quiver={} | preset={} blowpipe={} runePouch={} bloodRunes={}",
                 InfernoHelper.BUILD, tracker.gear().rangedWeapon(), tracker.gear().rangedOffhand(), g.mage(), g.tank(), g.shield(),
                 Rv.has(GearSets.BLOWPIPES), g.blowpipe(), g.bolts(),
                 Rv.has(GearSets.RUBY_BOLTS),
@@ -50,7 +50,8 @@ final class TraceLogger {
                 config.alwaysOffensive(), config.leaveShield(), config.zukHealerTiming(), config.zukPullMayCostShield(), config.restoreMagic(),
                 s.magic(), s.magicLevel(), config.bastionReserve(), config.staminaReserve(),
                 config.boostDosesForZuk(), config.leaveMager(), config.prayerMode(),
-                GearSets.rubyBolts(), GearSets.diamondBolts(), GearSets.quiver());
+                GearSets.rubyBolts(), GearSets.diamondBolts(), GearSets.quiver(), config.inventoryPreset(),
+                config.blowpipe(), config.runePouch(), config.bloodRunes());
     }
 
     private static int shieldHp(GameState s) {
